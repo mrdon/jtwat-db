@@ -168,16 +168,17 @@
                if(PS == null)
                   return;
             
-               File file = new File("vgj00.ps");
+               File file = TWHelp.AppPaths.file("vgj00.ps");
                try
                {
                   PrintWriter pw = new PrintWriter(new FileOutputStream(file));
                   pw.println(PS);
                   pw.close();
                
-                  String cmd = new String(printCmd_.getText() + " " 
-								 							  + "vgj00.ps");
-                  Runtime.getRuntime().exec(cmd).waitFor();
+                  java.util.List<String> cmd = new java.util.ArrayList<String>(
+                     java.util.Arrays.asList(printCmd_.getText().trim().split("\\s+")));
+                  cmd.add(file.getPath());
+                  new ProcessBuilder(cmd).start().waitFor();
                }
                   catch (Exception e)
                   {

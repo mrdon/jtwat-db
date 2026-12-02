@@ -508,6 +508,7 @@ public class BSFRunner extends Plugin implements FilterPlugin, VisualPlugin, Run
         if (evt.getSource() == startsc)
         {
             FileDialog dlg = new FileDialog(de.mud.jta.Main.frame, "Run a Script", FileDialog.LOAD);
+            dlg.setDirectory(TWHelp.AppPaths.dataDir().getPath());
             dlg.show();
             if (dlg.getDirectory() != null && dlg.getFile() != null)
             {

@@ -37,7 +37,7 @@ public class TWLaunch extends JDialog implements ActionListener
 	//first things first, see if we need to use a proxy server
 	Properties proxyProp = new Properties();
 	Properties prop = System.getProperties();
-	File proxyFile = new File("proxy.properties");
+	File proxyFile = AppPaths.file("proxy.properties");
 	if (proxyFile.exists())
 	{
 		try (FileInputStream in = new FileInputStream(proxyFile))
@@ -68,7 +68,7 @@ public class TWLaunch extends JDialog implements ActionListener
 	else
 	{
 		// still read the local version file for the window title
-		try (BufferedReader r = new BufferedReader(new FileReader(LOCAL_VERSION)))
+		try (BufferedReader r = new BufferedReader(new InputStreamReader(TWLaunch.class.getResourceAsStream("/version"))))
 		{
 			version = Float.parseFloat(r.readLine().trim());
 		}
@@ -81,7 +81,7 @@ public class TWLaunch extends JDialog implements ActionListener
 
 	String mainArgs[] = new String[2];		
 	mainArgs[0] = "-config";
-	mainArgs[1] = "jtwat.conf";
+	mainArgs[1] = AppPaths.path("jtwat.conf");
 	
         de.mud.jta.Main.main(mainArgs);
     }
@@ -201,7 +201,7 @@ public class TWLaunch extends JDialog implements ActionListener
         DataInputStream din;
         try 
         {
-            din = new DataInputStream(new FileInputStream(LOCAL_VERSION));
+            din = new DataInputStream(TWLaunch.class.getResourceAsStream("/" + LOCAL_VERSION));
             version = Float.parseFloat(din.readLine());
             din.close();
         }
