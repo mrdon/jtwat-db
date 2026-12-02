@@ -55,8 +55,6 @@ import java.awt.datatransfer.DataFlavor;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
 
 
 import java.net.URL;
@@ -95,8 +93,8 @@ public class ProxyServer extends Plugin
   private ServerSocket ss;   
   private Thread server;
 
-  private PipedInputStream inputStream;
-  private PipedOutputStream outputStream;
+  private InputStream inputStream;
+  private OutputStream outputStream;
 
   /**
    * Create a new terminal plugin and initialize the terminal emulation.
@@ -126,9 +124,10 @@ public class ProxyServer extends Plugin
       {  
           try 
           { 
-              inputStream = new PipedInputStream();
-              outputStream = new PipedOutputStream(inputStream);
-          } catch (IOException e)
+              TWHelp.StreamPipe pipe = new TWHelp.StreamPipe();
+              inputStream = pipe.in;
+              outputStream = pipe.out;
+          } catch (RuntimeException e)
           { 
               e.printStackTrace();
           }
@@ -143,9 +142,10 @@ public class ProxyServer extends Plugin
       {  
           try 
           { 
-              inputStream = new PipedInputStream();
-              outputStream = new PipedOutputStream(inputStream);
-          } catch (IOException e)
+              TWHelp.StreamPipe pipe = new TWHelp.StreamPipe();
+              inputStream = pipe.in;
+              outputStream = pipe.out;
+          } catch (RuntimeException e)
           { 
               e.printStackTrace();
           }

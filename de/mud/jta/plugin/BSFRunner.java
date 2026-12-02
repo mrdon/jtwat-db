@@ -28,8 +28,8 @@ public class BSFRunner extends Plugin implements FilterPlugin, VisualPlugin, Run
     Thread theScriptThread;
     BSFManager manager;
 
-    PipedInputStream inputStream;
-    PipedOutputStream outputStream;
+    InputStream inputStream;
+    OutputStream outputStream;
 
     public BSFRunner(PluginBus bus, final String id)
     {
@@ -421,9 +421,10 @@ public class BSFRunner extends Plugin implements FilterPlugin, VisualPlugin, Run
         {  
             try
             { 
-                inputStream = new PipedInputStream();
-                outputStream = new PipedOutputStream(inputStream);
-            } catch (IOException e)
+                TWHelp.StreamPipe pipe = new TWHelp.StreamPipe();
+                inputStream = pipe.in;
+                outputStream = pipe.out;
+            } catch (RuntimeException e)
             { 
                 e.printStackTrace();
             }
@@ -439,9 +440,10 @@ public class BSFRunner extends Plugin implements FilterPlugin, VisualPlugin, Run
         {  
             try
             { 
-                inputStream = new PipedInputStream();
-                outputStream = new PipedOutputStream(inputStream);
-            } catch (IOException e)
+                TWHelp.StreamPipe pipe = new TWHelp.StreamPipe();
+                inputStream = pipe.in;
+                outputStream = pipe.out;
+            } catch (RuntimeException e)
             { 
                 e.printStackTrace();
             }

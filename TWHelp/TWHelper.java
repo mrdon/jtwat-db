@@ -4,8 +4,6 @@ import java.awt.Component;
 import java.awt.Frame;
 import java.io.OutputStream;
 import java.io.InputStream;
-import java.io.PipedOutputStream;
-import java.io.PipedInputStream;
 import java.io.IOException;
 import java.util.Vector;
 import java.util.Hashtable;
@@ -26,7 +24,7 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
 
 
 
-    private Yylex lex;
+    private volatile Yylex lex;
 
  
     private Yytoken currentToken = null, internalToken = null;
@@ -34,7 +32,7 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
     private TWScript currentScript = null;
     private Thread currentScriptThread = null;
     
-    private boolean stopped = false;
+    private volatile boolean stopped = false;
     
     private  TWClient client;
     private InputStream in;
@@ -50,22 +48,23 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
     StringBuffer sendCache = new StringBuffer("");
     int skipToken = -1;
 
-    OutputStream theOutputStream;    
+    volatile OutputStream theOutputStream;
  
     protected TWHelper()
     {              
 
     }
 
-    InputStream theInputStream = null;
+    volatile InputStream theInputStream = null;
     public void init()
     {
         client = TWSession.getCurrentSession().getClient();
 
         try
         {
-            theOutputStream = new PipedOutputStream();    
-            theInputStream = new PipedInputStream((PipedOutputStream) theOutputStream);
+            StreamPipe pipe = new StreamPipe();
+            theOutputStream = pipe.out;
+            theInputStream = pipe.in;
             client.addStreamListener(this, true);                
             lex = new Yylex(theInputStream);             
             lex.init();                
@@ -82,8 +81,9 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
         tokens = new Vector();
     }
 
-    private boolean online = false;
-    private boolean helperGo = true;
+    // volatile: written by the UI/socket threads, read in the helper thread's loop
+    private volatile boolean online = false;
+    private volatile boolean helperGo = true;
     private Object sleepLock = new Object();
     
     
@@ -93,8 +93,9 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
         {
             try
             {
-                theOutputStream = new PipedOutputStream();    
-                theInputStream = new PipedInputStream((PipedOutputStream) theOutputStream);
+                StreamPipe pipe = new StreamPipe();
+                theOutputStream = pipe.out;
+                theInputStream = pipe.in;
                 lex = new Yylex(theInputStream);              
                 lex.init();                
             }
@@ -113,8 +114,9 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
         {
             try
             {
-                theOutputStream = new PipedOutputStream();    
-                theInputStream = new PipedInputStream((PipedOutputStream) theOutputStream);
+                StreamPipe pipe = new StreamPipe();
+                theOutputStream = pipe.out;
+                theInputStream = pipe.in;
                 lex = new Yylex(theInputStream);              
                 lex.init();                
             }
@@ -177,21 +179,26 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
         
         client.removeStreamListener(this);
         
-        while (!exited) 
+        // Wait (briefly) for the helper thread to finish. This runs on the UI
+        // thread, so never wait forever.
+        long deadline = System.currentTimeMillis() + 3000;
+        while (!exited && System.currentTimeMillis() < deadline)
         {
+            if (helperThread != null)
+                helperThread.interrupt();
             try
             {
-                System.out.println("SLEEPING....");
-                Thread.currentThread().sleep(500);
+                Thread.sleep(100);
             } catch (InterruptedException e)
             {
+                break;
             }
-            
-            helperThread.interrupt();        
         }
+        if (!exited)
+            System.out.println("Helper thread did not stop in time; continuing");
     }
 
-    private boolean scriptDead = false;
+    private volatile boolean scriptDead = false;
     private Object deadScriptLock = new Object();
     public void killScript() 
     {
@@ -206,7 +213,7 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
         {          
             try {
                 System.out.println("Going to sleep while waiting for the script");
-                deadScriptLock.wait();
+                deadScriptLock.wait(5000);  // don't hang the caller if the script never ends
                 System.out.println("The script is dead man.");                
             } catch (InterruptedException e)
             {
@@ -215,7 +222,7 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
         }        
     }
 
-    boolean exited = false;
+    volatile boolean exited = false;
     Thread helperThread, timerThread;
     public void run()
     {
@@ -247,11 +254,23 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
                 try {
 
                     Yytoken y = null;
-                    if (lex != null)
+                    Yylex currentLex = lex;
+                    if (currentLex == null)
                     {
-                        lex.setInfo(TWSession.getCurrentSession().getInfo());
-                        y = lex.yylex();   
+                        // The stream broke; getOutputStream() makes a new one on the
+                        // next data from the server. Wait instead of spinning.
+                        synchronized (sleepLock)
+                        {
+                            try {
+                                sleepLock.wait(250);
+                            } catch (InterruptedException ie) {
+                                // shutdown() interrupts us; the loop re-checks helperGo
+                            }
+                        }
+                        continue;
                     }
+                    currentLex.setInfo(TWSession.getCurrentSession().getInfo());
+                    y = currentLex.yylex();
 
                     
                     if (first && y != null && y.id == Yytoken.MAIN_PROMPT)
@@ -319,6 +338,7 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
                             theInputStream.close();
                             theInputStream = null;
                         }
+                        theOutputStream = null;
                         lex = null;
                     } catch (IOException ex)
                     {
@@ -471,7 +491,7 @@ public class TWHelper extends TWObject implements de.mud.jta.StreamListener, Run
     Vector eventListeners = new Vector();
     Vector eventQueue = new Vector();
     Object eventSynch = new Object();
-    boolean stopEventLoop = false;
+    volatile boolean stopEventLoop = false;
     Thread eventLauncher;
 
     public synchronized void addTWEventListener(TWEventListener l)
