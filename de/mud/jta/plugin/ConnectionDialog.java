@@ -119,7 +119,7 @@ class ConnectionDialog extends Dialog implements ActionListener, ItemListener
     {
         try
         {
-            PrintStream fout = new PrintStream(new FileOutputStream(".jtwataddresses"));
+            PrintStream fout = new PrintStream(new FileOutputStream(TWHelp.AppPaths.file(".jtwataddresses")));
         
             for (int counter = 0; counter < addressesData.size(); counter++)
             {
@@ -142,7 +142,7 @@ class ConnectionDialog extends Dialog implements ActionListener, ItemListener
             if (de.mud.jta.Main.addressBookURL != null)
                 fin = new BufferedReader(new InputStreamReader(new URL(de.mud.jta.Main.addressBookURL).openStream()));
             else    
-                fin = new BufferedReader(new InputStreamReader(new FileInputStream(".jtwataddresses")));
+                fin = new BufferedReader(new InputStreamReader(new FileInputStream(TWHelp.AppPaths.file(".jtwataddresses"))));
 
             
             String line;

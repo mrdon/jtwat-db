@@ -110,7 +110,7 @@ public class Main {
 	    PrintStream olderr = System.err;
 	    try
 	    {	
-        	PrintStream logfile = new PrintStream(new FileOutputStream("jtwat.log"));
+        	PrintStream logfile = new PrintStream(new FileOutputStream(TWHelp.AppPaths.file("jtwat.log")));
 
 	        System.setOut(logfile);
         	System.setErr(logfile);

@@ -57,7 +57,7 @@ public class ViewLogDialog extends Dialog implements ActionListener
         
         try
         {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream("jtwat.log")));
+            BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(TWHelp.AppPaths.file("jtwat.log"))));
         
             String line;
             while ((line = reader.readLine()) != null)

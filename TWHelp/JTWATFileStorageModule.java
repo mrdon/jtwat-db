@@ -28,6 +28,7 @@ public class JTWATFileStorageModule extends TWStorageModule
         if (!useOldParams || thefile.equals(""))
         {
             FileDialog f = new FileDialog(TWSession.getCurrentSession().getHelper().getFrame(), "Save a Database", FileDialog.SAVE);
+            f.setDirectory(TWHelp.AppPaths.dataDir().getPath());
             f.show();
 
             if (f.getDirectory() == null || f.getFile() == null)
@@ -55,6 +56,7 @@ public class JTWATFileStorageModule extends TWStorageModule
     {
         TWInfo info = TWSession.getCurrentSession().getInfo();    
         FileDialog f = new FileDialog(TWSession.getCurrentSession().getHelper().getFrame(), "Open a Database", FileDialog.LOAD);
+        f.setDirectory(TWHelp.AppPaths.dataDir().getPath());
         f.show();
 
         if (f.getDirectory() == null || f.getFile() == null)

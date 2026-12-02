@@ -218,7 +218,7 @@ public class MacroDialog extends Dialog implements ActionListener, ItemListener
     {
         try
         {
-            ObjOut out = new ObjOut(new FileOutputStream(".jtwatmacros"));
+            ObjOut out = new ObjOut(new FileOutputStream(TWHelp.AppPaths.file(".jtwatmacros")));
             out.writeObject(savedMacros);    
         } catch (Exception e)
         {
@@ -231,9 +231,9 @@ public class MacroDialog extends Dialog implements ActionListener, ItemListener
     {
         try
         {
-            if ((new File(".jtwatmacros")).exists())
+            if (TWHelp.AppPaths.file(".jtwatmacros").exists())
             {
-                ObjIn in = new ObjIn(new FileInputStream(".jtwatmacros"));
+                ObjIn in = new ObjIn(new FileInputStream(TWHelp.AppPaths.file(".jtwatmacros")));
                 Hashtable t = (Hashtable) in.readObject();
                 if (t != null)
                     savedMacros = t;

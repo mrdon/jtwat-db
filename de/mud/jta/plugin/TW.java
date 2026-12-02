@@ -461,6 +461,7 @@ public class TW extends Plugin implements FilterPlugin, VisualPlugin, ActionList
      else if (evt.getSource() == startLogging)
      {
         FileDialog dlg = new FileDialog(getFrame(), "Open a File for Logging", FileDialog.LOAD);
+        dlg.setDirectory(TWHelp.AppPaths.dataDir().getPath());
         dlg.show();
         
         if (dlg.getDirectory() != null && dlg.getFile() != null)

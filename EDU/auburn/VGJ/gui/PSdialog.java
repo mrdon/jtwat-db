@@ -168,7 +168,7 @@
                if(PS == null)
                   return;
             
-               File file = new File("vgj00.ps");
+               File file = TWHelp.AppPaths.file("vgj00.ps");
                try
                {
                   PrintWriter pw = new PrintWriter(new FileOutputStream(file));
@@ -176,7 +176,7 @@
                   pw.close();
                
                   String cmd = new String(printCmd_.getText() + " " 
-								 							  + "vgj00.ps");
+								 							  + file.getPath());
                   Runtime.getRuntime().exec(cmd).waitFor();
                }
                   catch (Exception e)

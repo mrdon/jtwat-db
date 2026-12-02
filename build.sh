@@ -6,6 +6,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+# Git Bash on Windows: turn C:\... into /c/...
+if [[ -n "${JAVA_HOME:-}" ]] && command -v cygpath >/dev/null; then
+  JAVA_HOME=$(cygpath -u "$JAVA_HOME")
+fi
 if [[ -n "${JAVA_HOME:-}" ]]; then
   JAVAC="$JAVA_HOME/bin/javac"
   JAR="$JAVA_HOME/bin/jar"
@@ -35,16 +39,16 @@ find . -name '*.java' -not -path "./$BUILD/*" -not -path './bin/*' > "$BUILD/sou
   -d "$BUILD/classes" \
   @"$BUILD/sources.txt"
 
-# 3. Resources loaded from the classpath.
-cp jtwat.conf default.conf install/jtwat.jpg "$BUILD/classes/"
+# 3. Resources loaded from the classpath. Files under defaults/ are copied
+#    into the user's data directory on first run (see TWHelp/AppPaths.java).
+cp jtwat.conf default.conf install/jtwat.jpg install/version "$BUILD/classes/"
+mkdir -p "$BUILD/classes/defaults"
+cp jtwat.conf proxy.properties .jtwataddresses "$BUILD/classes/defaults/"
 mkdir -p "$BUILD/classes/com/ibm/bsf"
 cp com/ibm/bsf/Languages.properties "$BUILD/classes/com/ibm/bsf/"
 
 # 4. Package.
 "$JAR" --create --file "$DIST/jtwat.jar" --main-class TWHelp.TWLaunch -C "$BUILD/classes" .
+cp license.txt "$DIST/"
 
-# 5. Runtime files that are read from the working directory.
-cp jtwat.conf proxy.properties license.txt .jtwataddresses "$DIST/"
-cp install/version install/jtwat.jpg install/changes "$DIST/"
-
-echo "Built $DIST/jtwat.jar — run with: cd $DIST && java -jar jtwat.jar"
+echo "Built $DIST/jtwat.jar — run with: java -jar $DIST/jtwat.jar"
