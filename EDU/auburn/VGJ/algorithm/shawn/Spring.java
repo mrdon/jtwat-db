@@ -101,27 +101,27 @@ public class Spring implements GraphAlgorithm
          maxDel = 0;
          for (v = G.firstNode(); v !=null; v = G.nextNode(v))
            {
-           delta[enum(G.getIndexFromNode(v))]=Math.sqrt(findDelta2(G,v));
-           if (delta[enum(G.getIndexFromNode(v))] > maxDel)
-              maxDel = delta[enum(G.getIndexFromNode(v))];
-           if (NUM_TIMES_MOVED[enum(G.getIndexFromNode(v))] > maxTimes)
-              maxTimes = NUM_TIMES_MOVED[enum(G.getIndexFromNode(v))];
+           delta[enumer(G.getIndexFromNode(v))]=Math.sqrt(findDelta2(G,v));
+           if (delta[enumer(G.getIndexFromNode(v))] > maxDel)
+              maxDel = delta[enumer(G.getIndexFromNode(v))];
+           if (NUM_TIMES_MOVED[enumer(G.getIndexFromNode(v))] > maxTimes)
+              maxTimes = NUM_TIMES_MOVED[enumer(G.getIndexFromNode(v))];
            }
 
-         mv = G.firstNode(); mvi = enum(G.getIndexFromNode(mv));
+         mv = G.firstNode(); mvi = enumer(G.getIndexFromNode(mv));
          maxValue = 0;
          for (v = mv; v !=null; v = G.nextNode(v))
            {
             if (maxTimes != 0)
                tempValue = TempFunction 
-	         (delta[enum(G.getIndexFromNode(v))]/maxDel,
-	         1 - NUM_TIMES_MOVED[enum(G.getIndexFromNode(v))]/maxTimes);
+	         (delta[enumer(G.getIndexFromNode(v))]/maxDel,
+	         1 - NUM_TIMES_MOVED[enumer(G.getIndexFromNode(v))]/maxTimes);
             else
                // the first time, base the decision only upon the delta
-               tempValue = delta[enum(G.getIndexFromNode(v))]/maxDel;
+               tempValue = delta[enumer(G.getIndexFromNode(v))]/maxDel;
             if (tempValue > maxValue)
               {
-               mv = v; mvi = enum(G.getIndexFromNode(mv));
+               mv = v; mvi = enumer(G.getIndexFromNode(mv));
                maxValue = tempValue;
               }
            }
@@ -231,28 +231,28 @@ public class Spring implements GraphAlgorithm
          for (i=0;i<G.numberOfNodes();i++)
             done[i] = false;
 
-         si = enum(G.getIndexFromNode(s));
+         si = enumer(G.getIndexFromNode(s));
          done[si] = true;
          for (v = G.firstNode(); v !=null; v = G.nextNode(v))
          if (s.hasChild(v))    /* fix this using Node's nextChild() */
            {
             queue.push(G.getIndexFromNode(v));
             queue.push(G.getIndexFromNode(s));
-            vi = enum(G.getIndexFromNode(v));
+            vi = enumer(G.getIndexFromNode(v));
             done[vi] = true;
            }
          while (!(queue.isEmpty()))
            {
             v = G.getNodeFromIndex(queue.pop());
             p = G.getNodeFromIndex(queue.pop());
-            pi = enum(G.getIndexFromNode(p));
-            vi = enum(G.getIndexFromNode(v));
+            pi = enumer(G.getIndexFromNode(p));
+            vi = enumer(G.getIndexFromNode(v));
             D[si][vi] = D[pi][si] + 1;
             D[vi][si] = D[si][vi];
             for (u = G.firstNode(); u !=null; u = G.nextNode(u))
             if (v.hasChild(u))    /* fix this using Node's nextChild() */
               {
-               ui = enum(G.getIndexFromNode(u));
+               ui = enumer(G.getIndexFromNode(u));
                if (!(done[ui]))
                  {
                   queue.push(G.getIndexFromNode(u));
@@ -297,14 +297,14 @@ public class Spring implements GraphAlgorithm
 
 
 
-   private static int enum(int Index)
+   private static int enumer(int Index)
      {
       int i;
 
       for (i=0;  ;i++)
          if (orderedList[i] == Index)
             return i;
-     }//end  enum function
+     }//end  enumer function
 
 
 
@@ -370,7 +370,7 @@ public class Spring implements GraphAlgorithm
       double dx,dy,dd;
       
 
-      vi = enum(G.getIndexFromNode(v));
+      vi = enumer(G.getIndexFromNode(v));
       partial_x=0;
       partial_y=0;
       partial_xx=0;
@@ -380,7 +380,7 @@ public class Spring implements GraphAlgorithm
       for (u = G.firstNode(); u !=null; u = G.nextNode(u))
          if (v!=u)
            {
-            ui = enum(G.getIndexFromNode(u));
+            ui = enumer(G.getIndexFromNode(u));
             dx = v.getPosition().x - u.getPosition().x;
             dy = v.getPosition().y - u.getPosition().y;
             dd = Math.sqrt(dx*dx+dy*dy);
@@ -415,10 +415,10 @@ public class Spring implements GraphAlgorithm
 
       for (v = G.firstNode(); v !=null; v = G.nextNode(v))
         {
-         vi = enum(G.getIndexFromNode(v));
+         vi = enumer(G.getIndexFromNode(v));
          for (u = G.nextNode(v); u !=null; u = G.nextNode(u))
            {
-            ui = enum(G.getIndexFromNode(u));
+            ui = enumer(G.getIndexFromNode(u));
             dx = v.getPosition().x - u.getPosition().x;
             dy = v.getPosition().y - u.getPosition().y;
             dd = Math.sqrt(dx*dx+dy*dy);
@@ -444,7 +444,7 @@ public class Spring implements GraphAlgorithm
 
 
 
-      int mvi = enum(G.getIndexFromNode(mv));
+      int mvi = enumer(G.getIndexFromNode(mv));
       findPartials(G,mv);
             A = partial_xx;
             B = partial_xy;
@@ -513,7 +513,7 @@ double y = ypos+dy;
 
 
 
-      int mvi = enum(G.getIndexFromNode(mv));
+      int mvi = enumer(G.getIndexFromNode(mv));
       findPartials(G,mv);
             A = partial_xx;
             B = partial_xy;
@@ -571,7 +571,7 @@ double y = ypos+dy;
 
 
 
-      int mvi = enum(G.getIndexFromNode(mv));
+      int mvi = enumer(G.getIndexFromNode(mv));
       findPartials(G,mv);
             A = partial_xx;
             B = partial_xy;
@@ -604,8 +604,8 @@ double y = ypos+dy;
                if ((v.getPosition().x == u.getPosition().x)
                   && (v.getPosition().y == u.getPosition().y))
                  {
-                  vi = enum(G.getIndexFromNode(v));
-                  ui = enum(G.getIndexFromNode(u));
+                  vi = enumer(G.getIndexFromNode(v));
+                  ui = enumer(G.getIndexFromNode(u));
                   rand = (1.4*Math.random() - 1) * L[vi][ui];
                   u.setPosition(u.getPosition().x + rand , u.getPosition().y);
                   rand = (1.4*Math.random() - 1) * L[vi][ui];

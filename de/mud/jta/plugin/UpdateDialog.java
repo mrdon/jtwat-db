@@ -208,11 +208,11 @@ public class UpdateDialog extends JDialog implements ActionListener
 	try
 	{		
 	        JarOutputStream out = new JarOutputStream(new FileOutputStream(TEMP_FILE));		
-        	Enumeration enum = remoteFile.entries();
+        	Enumeration enumer = remoteFile.entries();
 	        ZipEntry e;
-        	while (enum.hasMoreElements())
+        	while (enumer.hasMoreElements())
 	        {
-        	    e = (ZipEntry) enum.nextElement();
+        	    e = (ZipEntry) enumer.nextElement();
 	
 	            if (e.getSize() == -1)
         	        continue;
@@ -251,10 +251,10 @@ public class UpdateDialog extends JDialog implements ActionListener
         	newf.renameTo(oldf);     
 	
         	/***************************NOW DO ALL THE REST OF THE FILES**************/
-	        enum = remoteNonJarFile.entries();
-        	while (enum.hasMoreElements())
+	        enumer = remoteNonJarFile.entries();
+        	while (enumer.hasMoreElements())
 	        {	
-        	    e = (ZipEntry) enum.nextElement();
+        	    e = (ZipEntry) enumer.nextElement();
 
 	            if (e.getSize() == -1)
         	        continue;

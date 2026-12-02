@@ -123,11 +123,11 @@ public class BubbleAnalysis extends SectorAnalysis implements ActionListener, It
         }
         else if (e.getSource() == eprobeAllBubbles)
         {
-            Enumeration enum = sectorsListed.elements();
+            Enumeration enumer = sectorsListed.elements();
             Vector list = new Vector();            
-            while (enum.hasMoreElements())
+            while (enumer.hasMoreElements())
             {
-                addEprobeList(list, (Bubble) enum.nextElement());
+                addEprobeList(list, (Bubble) enumer.nextElement());
             }
             TWSession.getCurrentSession().getHelper().runScript(new EprobeExplore(list));                       
         }

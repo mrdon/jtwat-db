@@ -37,7 +37,14 @@ public class TWLaunch extends JDialog implements ActionListener
 	//first things first, see if we need to use a proxy server
 	Properties proxyProp = new Properties();
 	Properties prop = System.getProperties();
-	proxyProp.load(new FileInputStream("proxy.properties"));
+	File proxyFile = new File("proxy.properties");
+	if (proxyFile.exists())
+	{
+		try (FileInputStream in = new FileInputStream(proxyFile))
+		{
+			proxyProp.load(in);
+		}
+	}
 	Enumeration e = proxyProp.keys();
 	while (e.hasMoreElements())
 	{
@@ -48,12 +55,27 @@ public class TWLaunch extends JDialog implements ActionListener
 
 	splash = new SplashScreen();
 	splash.show();
-	
-	if (args.length < 1 || !args[0].equalsIgnoreCase("-noCheck"))
+
+	// The original auto-updater downloaded and replaced jtwat.jar over plain
+	// HTTP from j-twat.sourceforge.net, which no longer hosts it. It is only
+	// run when explicitly requested with -update.
+	if (args.length > 0 && args[0].equalsIgnoreCase("-update"))
 	{
-		System.out.println("DOING UPDATE CHECK.  USE -noCheck TO DISABLE");
+		System.out.println("DOING UPDATE CHECK.");
 		TWLaunch d = new TWLaunch();
 		d.show();
+	}
+	else
+	{
+		// still read the local version file for the window title
+		try (BufferedReader r = new BufferedReader(new FileReader(LOCAL_VERSION)))
+		{
+			version = Float.parseFloat(r.readLine().trim());
+		}
+		catch (Exception ex)
+		{
+			version = 0.0f;
+		}
 	}
 
 
@@ -246,11 +268,11 @@ public class TWLaunch extends JDialog implements ActionListener
 	try
 	{		
 	        JarOutputStream out = new JarOutputStream(new FileOutputStream(TEMP_FILE));		
-        	Enumeration enum = remoteFile.entries();
+        	Enumeration enumer = remoteFile.entries();
 	        ZipEntry e;
-        	while (enum.hasMoreElements())
+        	while (enumer.hasMoreElements())
 	        {
-        	    e = (ZipEntry) enum.nextElement();
+        	    e = (ZipEntry) enumer.nextElement();
 	
 	            if (e.getSize() == -1)
         	        continue;
@@ -290,10 +312,10 @@ public class TWLaunch extends JDialog implements ActionListener
                 jtwatjarin.close();
 
         	/***************************NOW DO ALL THE REST OF THE FILES**************/
-	        enum = remoteNonJarFile.entries();
-        	while (enum.hasMoreElements())
+	        enumer = remoteNonJarFile.entries();
+        	while (enumer.hasMoreElements())
 	        {	
-        	    e = (ZipEntry) enum.nextElement();
+        	    e = (ZipEntry) enumer.nextElement();
 
 	            if (e.getSize() == -1)
         	        continue;
@@ -402,7 +424,9 @@ class SplashScreen extends JWindow
 	public SplashScreen()
 	{
 		getContentPane().setLayout(new BorderLayout());
-		getContentPane().add(new JLabel(new ImageIcon("jtwat.jpg")), BorderLayout.CENTER);
+		java.net.URL img = SplashScreen.class.getResource("/jtwat.jpg");
+		ImageIcon icon = new File("jtwat.jpg").exists() || img == null ? new ImageIcon("jtwat.jpg") : new ImageIcon(img);
+		getContentPane().add(new JLabel(icon), BorderLayout.CENTER);
 		pack();
 		Rectangle rect = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration().getBounds();
 		setLocation((int) (rect.getWidth() - getBounds().getWidth()) / 2, (int) (rect.getHeight() - getBounds().getHeight()) / 2);

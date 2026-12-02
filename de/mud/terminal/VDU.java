@@ -1245,7 +1245,9 @@ int yoffset = 0;
     String fontName = tmpFont.getName();
     
     Font fonts[] = GraphicsEnvironment.getLocalGraphicsEnvironment().getAllFonts();
-    boolean found = false;
+    // Logical fonts (Monospaced, Dialog, ...) never appear in getAllFonts()
+    boolean found = fontName.equalsIgnoreCase(Font.MONOSPACED)
+        || fontName.equalsIgnoreCase(Font.DIALOG_INPUT);
     
     for (int counter = 0; counter < fonts.length && !found; counter++)
     {

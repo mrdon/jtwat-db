@@ -84,8 +84,6 @@ public class TW extends Plugin implements FilterPlugin, VisualPlugin, ActionList
                       "TWHelp.SSTScript2",
                       "TWHelp.SSMScript",
 					  "TWHelp.TestScript",
-                      "TWHelp.TestScript2",
-					  "TWHelp.KillPorts",
                       "TWHelp.ZTM"};
                       
   String analysis[] = {"TWHelp.PortPairAnalysis",
