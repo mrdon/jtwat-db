@@ -24,9 +24,27 @@ tool() {
 }
 JPACKAGE=$(tool jpackage)
 
-# jpackage needs a purely numeric app version
-VERSION=$(tr -d ' \r\n' < install/version)
-PKG_VERSION=${PKG_VERSION:-$VERSION}
+ORIG_VERSION=$(tr -d ' \r\n' < install/version)
+PKG_VERSION=${PKG_VERSION:-$ORIG_VERSION}
+
+# jpackage needs a numeric version, and installers compare it to decide on
+# upgrades. Map <orig>-db.X.Y.Z to <orig>.N with N = X*10000 + Y*100 + Z,
+# which keeps the MSI limit (3 fields, last <= 65535) and sorts correctly
+# while Y and Z stay below 100.
+if [[ "$PKG_VERSION" =~ ^([0-9]+\.[0-9]+)-db\.([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+  N=$(( BASH_REMATCH[2] * 10000 + BASH_REMATCH[3] * 100 + BASH_REMATCH[4] ))
+  if (( BASH_REMATCH[3] > 99 || BASH_REMATCH[4] > 99 || N > 65535 )); then
+    echo "Version $PKG_VERSION is out of range for the package version scheme" >&2
+    exit 1
+  fi
+  VERSION="${BASH_REMATCH[1]}.$N"
+elif [[ "$PKG_VERSION" == "$ORIG_VERSION" ]]; then
+  VERSION=$ORIG_VERSION
+else
+  echo "PKG_VERSION must look like $ORIG_VERSION-db.X.Y.Z (got $PKG_VERSION)" >&2
+  exit 1
+fi
+echo "Package version $PKG_VERSION (installer version $VERSION)"
 
 case "$(uname -s)" in
   Linux*)               OS=linux ;;
@@ -110,8 +128,9 @@ case "$OS" in
   windows)
     ICON=packaging/icons/jtwat.ico
     "$JPACKAGE" --type app-image --icon "$ICON" "${COMMON[@]}"
-    (cd "$WORK/out" && powershell -NoProfile -Command \
-      "Compress-Archive -Path $NAME -DestinationPath ../../../$OUT/$BASENAME.zip")
+    # jar writes a standard zip (Compress-Archive in Windows PowerShell 5.1
+    # stores backslash paths)
+    "$(tool jar)" --create --no-manifest --file "$OUT/$BASENAME.zip" -C "$WORK/out" "$NAME"
 
     # jpackage in JDK 21 needs WiX 3 (candle.exe/light.exe) for .msi
     if command -v candle.exe >/dev/null || command -v candle >/dev/null; then

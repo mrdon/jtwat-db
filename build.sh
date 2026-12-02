@@ -43,7 +43,7 @@ find . -name '*.java' -not -path "./$BUILD/*" -not -path './bin/*' > "$BUILD/sou
 #    into the user's data directory on first run (see TWHelp/AppPaths.java).
 cp jtwat.conf default.conf install/jtwat.jpg install/version "$BUILD/classes/"
 mkdir -p "$BUILD/classes/defaults"
-cp jtwat.conf proxy.properties .jtwataddresses "$BUILD/classes/defaults/"
+cp packaging/defaults/jtwat.conf proxy.properties .jtwataddresses "$BUILD/classes/defaults/"
 mkdir -p "$BUILD/classes/com/ibm/bsf"
 cp com/ibm/bsf/Languages.properties "$BUILD/classes/com/ibm/bsf/"
 

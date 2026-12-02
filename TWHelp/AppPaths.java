@@ -13,7 +13,8 @@ import java.io.OutputStream;
  *   <li>{@code -Djtwat.home=<dir>}: use that directory.</li>
  *   <li>{@code -Djtwat.userdata=true} (set by the native launchers): use the
  *       platform's per-user application data directory.</li>
- *   <li>Otherwise: the current working directory, as the original app did.</li>
+ *   <li>Otherwise: the folder containing jtwat.jar (like the original install
+ *       folder), or the current directory when run from loose classes.</li>
  * </ul>
  *
  * Default config files bundled in the jar under {@code /defaults/} are copied
@@ -60,7 +61,7 @@ public final class AppPaths
             return new File(home);
 
         if (!Boolean.getBoolean("jtwat.userdata"))
-            return new File(System.getProperty("user.dir"));
+            return jarDir();
 
         String os = System.getProperty("os.name", "").toLowerCase();
         String userHome = System.getProperty("user.home");
@@ -76,6 +77,22 @@ public final class AppPaths
         if (xdg != null && !xdg.isEmpty())
             return new File(xdg, "j-twat");
         return new File(userHome, ".local/share/j-twat");
+    }
+
+    private static File jarDir()
+    {
+        try
+        {
+            File code = new File(AppPaths.class.getProtectionDomain()
+                                 .getCodeSource().getLocation().toURI());
+            if (code.isFile())
+                return code.getAbsoluteFile().getParentFile();
+        }
+        catch (Exception e)
+        {
+            // fall through
+        }
+        return new File(System.getProperty("user.dir"));
     }
 
     private static void seed(String name)

@@ -201,7 +201,7 @@ public class TWLaunch extends JDialog implements ActionListener
         DataInputStream din;
         try 
         {
-            din = new DataInputStream(new FileInputStream(LOCAL_VERSION));
+            din = new DataInputStream(TWLaunch.class.getResourceAsStream("/" + LOCAL_VERSION));
             version = Float.parseFloat(din.readLine());
             din.close();
         }

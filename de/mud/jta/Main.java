@@ -141,6 +141,13 @@ public class Main {
 
     String cfg = options.getProperty("Main.config");
 
+    // Bundled application config first; a -config file only overrides it.
+    try {
+      options.load(Main.class.getResourceAsStream("/jtwat.conf"));
+    } catch(Exception e) {
+      System.err.println("jta: cannot load jtwat.conf");
+    }
+
     if(cfg != null) try {
       options.load(new URL(cfg).openStream());
     } catch(IOException e) {
@@ -149,15 +156,6 @@ public class Main {
       } catch(Exception fe) {
         System.err.println("jta: cannot load "+cfg);
       }
-    }
-    else
-    {
-            try {
-              options.load(Main.class.getResourceAsStream("/jtwat.conf"));
-            } catch(IOException e) {
-              System.err.println("jta: cannot load jtwat.conf");
-            }           
-
     }
 
     final String host = options.getProperty("Socket.host");

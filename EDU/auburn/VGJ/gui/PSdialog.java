@@ -175,9 +175,10 @@
                   pw.println(PS);
                   pw.close();
                
-                  String cmd = new String(printCmd_.getText() + " " 
-								 							  + file.getPath());
-                  Runtime.getRuntime().exec(cmd).waitFor();
+                  java.util.List<String> cmd = new java.util.ArrayList<String>(
+                     java.util.Arrays.asList(printCmd_.getText().trim().split("\\s+")));
+                  cmd.add(file.getPath());
+                  new ProcessBuilder(cmd).start().waitFor();
                }
                   catch (Exception e)
                   {
