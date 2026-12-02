@@ -38,7 +38,7 @@ HOME = FLIGHT[-1]
 PROMPT = (f"{M}Command [{Y}TL={W}00:00:00{M}]{Y}:{M}[{Y}{HOME}{M}] ({Y}?=Help{M})? : ")
 
 
-def sector(num):
+def sector(num: int) -> str:
     area, port, figs, warps = UNIVERSE[num]
     lines = [f"\r\n{BG}Sector  {Y}: {C}{num} {G}in {B}{area}.{RESET}"]
     if port:
@@ -52,7 +52,7 @@ def sector(num):
     return "\r\n".join(lines)
 
 
-def quick_stats():
+def quick_stats() -> str:
     bar = f"{G}|{W}"
     return (f"\r\n{W} Sect {HOME}{bar}Turns 412{bar}Creds 184,250{bar}Figs 1,500{bar}"
             f"Shlds 400{bar}Hlds 75{bar}Ore 20{bar}Org 10\r\n"
@@ -62,7 +62,7 @@ def quick_stats():
             f"Aln 214{bar}Exp 3,180{bar}Ship 1 MerCru{RESET}\r\n")
 
 
-def info():
+def info() -> str:
     rows = [
         ("Trader Name", "Lieutenant Mara Quill"),
         ("Rank and Exp", "3,180 points, Alignment=214 Good"),
@@ -79,7 +79,7 @@ def info():
     return "\r\n" + "".join(f"{M}{k:<15}{Y}: {C}{v}{RESET}\r\n" for k, v in rows)
 
 
-def banner():
+def banner() -> str:
     out = [f"{R}==-- Trade Wars 2002 --=={RESET}  {Y}(J-TWAT demo server, not a real game){RESET}\r\n"]
     for num in FLIGHT:
         out.append(f"\r\n{M}<{W}Move{M}>{RESET}  {G}Warping to Sector {C}{num}{RESET}\r\n")
@@ -88,20 +88,39 @@ def banner():
     return "".join(out)
 
 
-def serve(conn):
-    send = lambda s: conn.sendall(s.encode("latin-1"))
+IAC, SB, SE = 255, 250, 240
+
+
+def serve(conn: socket.socket) -> None:
+    def send(text: str) -> None:
+        conn.sendall(text.encode("latin-1"))
+
     send(banner())
-    iac = 0
+    skip = 0          # bytes left in an IAC WILL/WONT/DO/DONT <option>
+    in_sb = False     # inside IAC SB ... IAC SE
+    after_iac = False
     while True:
         data = conn.recv(1024)
         if not data:
             return
         for b in data:
-            if iac:  # skip telnet negotiation: IAC <cmd> <option>
-                iac -= 1
+            if skip:
+                skip -= 1
                 continue
-            if b == 255:
-                iac = 2
+            if after_iac:
+                after_iac = False
+                if b == SB:
+                    in_sb = True
+                elif b == SE:
+                    in_sb = False
+                elif b in (251, 252, 253, 254):  # WILL, WONT, DO, DONT
+                    skip = 1
+                if b != IAC:  # IAC IAC is a literal 255, never a command key
+                    continue
+            elif b == IAC:
+                after_iac = True
+                continue
+            if in_sb:
                 continue
             ch = chr(b).upper()
             if ch == "/":
@@ -113,7 +132,7 @@ def serve(conn):
             # anything else (including keys J-TWAT sends by itself) is ignored
 
 
-def main():
+def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 2002
     srv = socket.socket()
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

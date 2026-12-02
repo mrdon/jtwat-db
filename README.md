@@ -36,7 +36,7 @@ Settings, the address book, macros and `jtwat.log` are kept per user:
 
 - **Windows:** `%APPDATA%\J-TWAT`
 - **macOS:** `~/Library/Application Support/J-TWAT`
-- **Linux:** `~/.local/share/j-twat`
+- **Linux:** `~/.local/share/j-twat` (or `$XDG_DATA_HOME/j-twat`)
 
 `jtwat.conf` there holds your overrides. For example, set `Socket.host` and `Socket.port` to connect on start-up. Save game databases with **File → Save Game**.
 
@@ -54,6 +54,10 @@ Needs a JDK 21+ (`javac`, `jar`, `jpackage`).
 
     ./build.sh                  # dist/jtwat.jar; run with java -jar dist/jtwat.jar
     ./package.sh                # native packages for this OS, in packages/
+
+Run from the jar, it keeps its files next to `jtwat.jar` instead of the per-user
+folder. `-Djtwat.home=<dir>` overrides the data folder, and `-DnoRedirect=true`
+logs to the console instead of `jtwat.log`.
 
 Pushing a tag like `v1.5-db.0.1.0` makes CI build every platform and publish a release. The version is the original's (1.5), followed by this fork's own number.
 
