@@ -1,0 +1,15 @@
+; 2001-06-01, ---rgf, definition file for creating the "BSF4Rexx.dll" with
+;             the linker under OS/2 (IBM's VACPP) and Windows (MS's VS-CPP)
+
+; 'INITINSTANCE' important for OS/2 (IBM's VACPP)
+LIBRARY BSF4Rexx INITINSTANCE
+
+; 'DATA' statement as is important for OS/2 (IBM's VACPP)
+; on Windows, MSVACPP will warn, but ignore the statement
+DATA MULTIPLE NONSHARED READWRITE
+
+; functions in the DLL to be made available to other programs
+EXPORTS BSF
+EXPORTS exitHandler
+EXPORTS Java_com_ibm_bsf_engines_rexx_RexxAndJava_jniRexxStart
+EXPORTS Java_com_ibm_bsf_engines_rexx_RexxAndJava_jniRegisterBSF

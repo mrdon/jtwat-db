@@ -1,0 +1,44 @@
+~1.5~
+Major changes to most systems:
+
+Planet scripts combined to the "All in one Mover"
+New Macro editor with hot keys
+All new analysis with sector viewer and generic analysis
+REXX scripting support (semi-ZOC compliant)
+
+and more more more...
+
+Sorry it took so long.
+
+
+~1.155~
+*Bug fixes from previous version (null pointers, arrayOutofBounds, etc)
+*Placing a -nocheck on the end of the command line will skip the version check (not recommended)
+*Update exits out after updating (next time you update, not this time).
+*Update connections now allowed via web proxies.  Read proxy.properties
+
+<<<<<<<<<<<<<<<<<<<<<README README README>>>>>>>>>>>>>>>>>>>>>>>>>>
+NOTE:  THIS UPDATE WILL MOST LIKELY HANG J-TWAT.  AFTER THIS WINDOW 
+CLOSES, PLEASE WAIT A WHILE.  YOU MAY KILL THE PROGRAM WITH 
+CTRL-ALT-DELETE ANYTIME, AS THE UPDATE IS FINISHED.  THIS IS THE LAST 
+TIME THIS WILL HAPPEN, I PROMISE!!!
+<<<<<<<<<<<<<<<<<<<<<README README README>>>>>>>>>>>>>>>>>>>>>>>>>>
+~1.151~
+*Fixed problem with fonts not being found. Will default to old font if necessary.
+~1.15~
+*General bug fixes
+*Proxy server
+*Refurb script now twarps to stardock if good
+*Long message format accepted.
+*Eprobe bubble scripts are back
+*Ability to hide terminal (Terminal->Hide)
+*New terminal font
+*Terminal font resizes to screen size
+*Open and Save now exclusive to J-TWAT format.  Import and Export do all other file formats.
+*Turn stopper (Ends all scripts when turns are less than a given number)
+*Movement now scans ahead and avoids enemy fighters
+*Convienience move & scan function
+*Major map bugs fixed.
+*Major errors that previously crashed the helper now provide error dialogs.  Functionality may or may not continue.
+~1.1~
+Second beta release

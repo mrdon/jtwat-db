@@ -1,0 +1,128 @@
+<project name="J-TWAT" default="build" basedir=".">
+
+	<!-- set global properties for this build -->
+	<property name="src" value="."/>
+	<property name="build" value="build"/>
+	<property name="dist"  value="install"/>
+
+	<target name="setup">
+		<tstamp/>
+	</target>
+
+
+	<target name="init" depends="setup">
+	    <!-- Create the build directory structure used by compile -->
+	    <mkdir dir="${build}"/>
+	</target>
+
+	
+	<target name="build" depends="init">
+	
+		<!-- Compile everything from ${src}, except Yylex.java -->
+		<javac destdir="${build}" debug="on"
+				classpath=".;jta20.jar;JSX.jar;bsf.jar;./build">  
+			<src path="${src}"/>
+		</javac>
+	
+		<!-- Compile Yylex.java using jikes -->
+		<property name="build.compiler" value="jikes"/>
+		<javac destdir="${build}" debug="on"
+				classpath=".;jta20.jar;JSX.jar;bsf.jar;./build">
+			<src path="${src}"/>
+			<include name="TWHelp/Yylex.java"/>
+		</javac>
+
+	</target>
+
+	
+	<target name="dist" depends="clean, init, snap">
+		<!-- Create the distribution directory, if necessary -->
+		<mkdir dir="${dist}"/>
+		<delete file="${dist}/jtwat.jar" quiet="true"/>
+
+		<!-- Compile everything for release, and turn optimizations on and debug off -->
+		<javac destdir="${build}" classpath=".:jta20.jar:JSX.jar:bsf.jar:./build" optimize="on">
+			<src path="${src}"/>
+			<exclude name="TWHelp/Yylex.java"/>
+		</javac>
+		<property name="build.compiler" value="jikes"/>
+		<javac destdir="${build}" classpath=".:jta20.jar:JSX.jar:bsf.jar:./build" optimize="on">
+			<src path="${src}"/>
+			<include name="TWHelp/Yylex.java"/>
+		</javac>
+
+		<!-- Put everything from ${build} into the jtwat.jar file -->
+		<copy file="jta20.jar" tofile="${dist}/jta20.jar"/> 
+		<copy file="JSX.jar" tofile="${dist}/JSX.jar"/> 
+		<copy file="bsf.jar" tofile="${dist}/bsf.jar"/>
+
+		<jar jarfile="${dist}/jtwat.jar" manifest="${src}/META-INF/manifest.mf">
+			<fileset dir="${build}"/> 
+			<fileset dir="${src}">
+				<include name="jtwat.conf,default.conf"/>
+			</fileset>
+		</jar>
+
+		<java classpath="jopt.jar" classname="Jopt">
+			<arg value="${dist}/jtwat.jar"/>
+		</java>
+
+		<copy file="jtwat.conf" tofile="${dist}/jtwat.conf"/>
+		<copy file="proxy.properties" tofile="${dist}/proxy.properties"/>
+		<copy todir="${dist}">
+			<fileset dir="${src}">
+				<include name="*.class"/>
+			</fileset>
+		</copy>
+
+		<!-- 
+			I thought it would be a good idea to jar the ${dist} directory for ease of distribution.
+		-->
+		<jar jarfile="${dist}/jtwat_release.jar">
+			<fileset dir="${dist}"/>
+		</jar>
+
+	</target>
+
+	
+	<target name="clean">
+		<!-- Delete the ${build} and ${dist} directory trees -->
+		<delete dir="${build}"/>
+		<delete dir="${dist}"/>
+	</target>
+
+	
+	<!-- Make a tarball from the source -->
+	<target name="snap" depends="setup">
+		<mkdir dir="${src}/source_snaps"/>
+		<tar longfile="gnu" tarfile="${src}/source_snaps/${DSTAMP}_${TSTAMP}.tar">
+			<tarfileset dir="${src}">
+				<exclude name="CVS/**"/>
+				<exclude name="**/CVS/**"/>
+				<exclude name="${build}/**"/>
+				<exclude name="**/*.class"/>
+				<exclude name="source_snaps/**"/>
+			</tarfileset>
+		</tar>
+		<gzip src="${src}/source_snaps/${DSTAMP}_${TSTAMP}.tar"
+				zipfile="${src}/source_snaps/${DSTAMP}_${TSTAMP}.tar.gz"/>
+			
+		<delete>
+			<fileset dir="${src}/source_snaps/">
+				<include name="*.tar"/>
+			</fileset>
+		</delete>
+		  		
+	</target>
+
+	
+	<target name="javadoc">
+		<!-- Put javadoc tags here -->
+	</target>
+
+	
+	<target name="test" depends="build">
+		<!-- Put JUnit tests here -->
+	</target>
+
+</project>

@@ -1,0 +1,392 @@
+/*
+ * This file is part of "The Java Telnet Application".
+ *
+ * This is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2, or (at your option)
+ * any later version.
+ *
+ * "The Java Telnet Application" is distributed in the hope that it will be 
+ * useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this software; see the file COPYING.  If not, write to the
+ * Free Software Foundation, Inc., 59 Temple Place - Suite 330,
+ * Boston, MA 02111-1307, USA.
+ */
+package de.mud.jta;
+
+import de.mud.jta.event.OnlineStatusListener;
+import de.mud.jta.event.FocusStatusListener;
+import de.mud.jta.event.SocketListener;
+import de.mud.jta.event.SocketRequest;
+import de.mud.jta.event.ReturnFocusRequest;
+
+import de.mud.jta.plugin.TW;
+
+import java.util.Properties;
+import java.util.Hashtable;
+import java.util.Enumeration;
+
+import java.io.FileOutputStream;
+import java.io.PrintStream;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+
+import java.net.URL;
+
+import java.awt.Frame;
+import java.awt.PrintJob;
+import java.awt.Dialog;
+import java.awt.Label;
+import java.awt.Font;
+import java.awt.Button;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Menu;
+import java.awt.MenuBar;
+import java.awt.MenuItem;
+import java.awt.MenuShortcut;
+import java.awt.Toolkit;
+import java.awt.Rectangle;
+import java.awt.GraphicsEnvironment;
+
+import java.awt.event.ActionListener;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.FocusListener;
+import java.awt.event.FocusEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.datatransfer.Clipboard;
+
+import TWHelp.TWLaunch;
+
+/**
+ * <B>The Java Telnet Application</B><P>
+ * This is the implementation of whole set of applications. It's modular
+ * structure allows to configure the software to act either as a sophisticated
+ * terminal emulation and/or, adding the network backend, as telnet 
+ * implementation. Additional modules provide features like scripting or an
+ * improved graphical user interface.<P>
+ * This software is written entirely in Java<SUP>tm</SUP>.<P>
+ * This is the main program for the command line telnet. It initializes the
+ * system and adds all needed components, such as the telnet backend and
+ * the terminal front end. In contrast to applet functionality it parses
+ * command line arguments used for configuring the software. Additionally
+ * this application is not restricted in the sense of Java<SUP>tmp</SUP>
+ * security.
+ * <P>
+ * <B>Maintainer:</B> Matthias L. Jugel
+ *
+ * @version $Id: Main.java,v 1.22 2004/08/01 20:37:01 mrdon Exp $
+ * @author Matthias L. Jugel, Marcus Meiﬂner
+ */
+public class Main {
+
+  public static Frame frame;
+  public static float version;
+  public static String addressBookURL = null;
+
+  private final static int debug = 0;
+
+  private final static boolean personalJava = false;
+
+  /** holds the last focussed plugin */
+  private static Plugin focussedPlugin;
+
+  /** holds the system clipboard or our own */
+  private static Clipboard clipboard;
+
+  public static void main(String args[]) {
+    //First things first, lets direct the output to a file:
+	if (System.getProperty("noRedirect") == null || !System.getProperty("noRedirect").equals("true"))
+	{
+	    PrintStream oldout = System.out;
+	    PrintStream olderr = System.err;
+	    try
+	    {	
+        	PrintStream logfile = new PrintStream(new FileOutputStream("jtwat.log"));
+
+	        System.setOut(logfile);
+        	System.setErr(logfile);
+	    } catch (FileNotFoundException fnfe)
+	    {	
+        	System.setOut(oldout);
+	        System.setErr(olderr);
+        	System.out.println("Unable to open log file.");
+	    }
+    
+	}  
+  
+    Properties options = new Properties();
+    try {
+      options.load(Main.class.getResourceAsStream("/default.conf"));
+    } catch(IOException e) {
+      System.err.println("jta: cannot load default.conf");
+    }
+    String error = parseOptions(options, args);
+    if(error != null) {
+      System.err.println(error);
+      System.err.println("usage: de.mud.jta.Main [-plugins pluginlist] "
+                        +"[-addplugin plugin] "
+                        +"[-config url_or_file] "
+                        +"[-term id] [host [port]]");
+      System.exit(0);
+    }
+
+    String cfg = options.getProperty("Main.config");
+
+    if(cfg != null) try {
+      options.load(new URL(cfg).openStream());
+    } catch(IOException e) {
+      try {
+        options.load(new FileInputStream(cfg));
+      } catch(Exception fe) {
+        System.err.println("jta: cannot load "+cfg);
+      }
+    }
+    else
+    {
+            try {
+              options.load(Main.class.getResourceAsStream("/jtwat.conf"));
+            } catch(IOException e) {
+              System.err.println("jta: cannot load jtwat.conf");
+            }           
+
+    }
+
+    final String host = options.getProperty("Socket.host");
+    final String port = options.getProperty("Socket.port");
+
+    frame = new Frame("jta: "+host+(port.equals("23")?"":" "+port));
+    version = TWLaunch.version;      
+
+    // set up the clipboard
+    try {
+      clipboard = frame.getToolkit().getSystemClipboard();
+    } catch(Exception e) {
+      System.err.println("jta: system clipboard access denied");
+      System.err.println("jta: copy & paste only within the JTA");
+      clipboard = new Clipboard("de.mud.jta.Main");
+    }
+
+    // configure the application and load all plugins
+    final Common setup = new Common(options);
+
+    setup.registerPluginListener(new SocketListener() {
+        public void connect(String host, int port)
+        {
+            frame.setTitle("J-TWAT " + version + " Beta: " + host + ":" + Integer.toString(port));        
+            System.out.println("Connected to " + host + ":" + port);
+        }
+
+        public void disconnect()
+        {
+            frame.setTitle("J-TWAT " + version + " Beta: offline");
+        }
+    });
+
+    // register a focus status listener, so we know when a plugin got focus
+    setup.registerPluginListener(new FocusStatusListener() {
+      public void pluginGainedFocus(Plugin plugin) {
+        if(Main.debug > 0)
+	  System.err.println("Main: "+plugin+" got focus");
+        focussedPlugin = plugin;
+      }
+      public void pluginLostFocus(Plugin plugin) {
+        // we ignore the lost focus
+        if(Main.debug > 0)
+          System.err.println("Main: "+plugin+" lost focus");
+      }
+    });
+
+    Hashtable componentList = setup.getComponents();
+    Enumeration names = componentList.keys();
+    while(names.hasMoreElements()) {
+      String name = (String)names.nextElement();
+      Component c = (Component)componentList.get(name);
+      if(options.getProperty("layout."+name) == null) {
+        System.err.println("jta: no layout property set for '"+name+"'");
+	frame.add("South", c);
+      } else
+        frame.add(options.getProperty("layout."+name), c);
+    }
+
+    final VisualPlugin tw = (VisualPlugin) setup.getPlugins().get("TW");
+    if(!personalJava) {
+    
+    frame.addWindowListener(new WindowAdapter() {
+      public void windowClosing(WindowEvent evt) {
+        if (((TW) tw).doSaveOnExit())
+        {                
+            setup.broadcast(new SocketRequest());
+            frame.setVisible(false);
+        
+            frame.dispose();
+        	System.exit(0);
+        }
+      }
+    });
+
+    // add a menu bar
+    MenuBar mb = new MenuBar();
+
+    Menu file = tw.getPluginMenu();
+    MenuItem tmp;    
+
+    file.add(new MenuItem("-"));
+    file.add(tmp = new MenuItem("Exit"));
+    tmp.addActionListener(new ActionListener() {
+      public void actionPerformed(ActionEvent evt) {
+          if (((TW) tw).doSaveOnExit())
+          {                
+              setup.broadcast(new SocketRequest());
+              frame.setVisible(false);
+        
+              frame.dispose();
+          	  System.exit(0);
+          }
+      }
+    });
+    mb.add(file);
+
+    Menu edit = new Menu("Edit");
+    edit.setShortcut(new MenuShortcut(KeyEvent.VK_H, true));
+    edit.add(tmp = new MenuItem("Copy"));
+    tmp.addActionListener(new ActionListener() {
+      public void actionPerformed(ActionEvent evt) {
+        if(focussedPlugin instanceof VisualTransferPlugin)
+	  ((VisualTransferPlugin)focussedPlugin).copy(clipboard);
+      }
+    });
+    edit.add(tmp = new MenuItem("Paste"));
+    tmp.addActionListener(new ActionListener() {
+      public void actionPerformed(ActionEvent evt) {
+        if(focussedPlugin instanceof VisualTransferPlugin)
+	  ((VisualTransferPlugin)focussedPlugin).paste(clipboard);
+      }
+    });
+    mb.add(edit);
+
+    mb.add(((TW) tw).getScriptMenu());    
+    mb.add(((TW) tw).getToolMenu());
+    mb.add(((TW) tw).getDebugMenu());    
+    
+    Hashtable menuList = setup.getMenus();
+    names = menuList.keys();
+    while(names.hasMoreElements()) {
+      String name = (String)names.nextElement();
+      if (!name.equals("TW")) mb.add((Menu)menuList.get(name));
+    }
+
+    Menu help = new Menu("Help");
+    help.add(tmp = new MenuItem("About JTA"));
+    tmp.addActionListener(new ActionListener() {
+      public void actionPerformed(ActionEvent evt) {
+        final Dialog d = new Dialog(frame, "About JTA", true);
+	d.add("Center", new Label("Copyright (c) 1996-2000 "
+	                         +"Matthias L Jugel, Marcus Meiﬂner"));
+	Button close = new Button("Close");
+	close.addActionListener(new ActionListener() {
+	  public void actionPerformed(ActionEvent evt) {
+	    d.dispose();
+	  }
+	});
+	d.add("South", close);
+	d.pack();
+	d.setResizable(false);
+	d.show();
+      }
+    });
+    help.add(tmp = new MenuItem("About J-TWAT"));
+    tmp.addActionListener(new ActionListener() {
+      public void actionPerformed(ActionEvent evt) {
+        final Dialog d = new Dialog(frame, "About J-TWAT", true);
+    d.add("Center", new Label("Copyright (c) 2001 "
+                             +"badboy & Hammer.  Install by J. Drake"));
+    Button close = new Button("Close");
+    close.addActionListener(new ActionListener() {
+      public void actionPerformed(ActionEvent evt) {
+        d.dispose();
+      }
+    });
+    d.add("South", close);
+    d.pack();
+    d.setResizable(false);
+    d.show();
+      }
+    });
+
+    mb.setHelpMenu(help);
+    frame.setMenuBar(mb);
+
+    } // !personalJava
+
+    frame.pack();
+    Dimension dimension = Toolkit.getDefaultToolkit().getScreenSize();
+//    Rectangle rect = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration().getBounds();
+//    frame.setLocation((int) (rect.getWidth() - frame.getBounds().getWidth()) / 2, (int) (rect.getHeight() - frame.getBounds().getHeight()) / 2);    
+    frame.setLocation((int) (dimension.width - frame.getBounds().getWidth()) / 2, (int) (dimension.height - frame.getBounds().getHeight()) / 2);    
+    TWLaunch.hideSplashScreen();
+
+    frame.show();
+
+    setup.broadcast(new SocketRequest(host, Integer.parseInt(port)));
+    /* make sure the focus goes somewhere to start off with */
+    setup.broadcast(new ReturnFocusRequest());
+  }
+
+  /**
+   * Parse the command line argumens and override any standard options
+   * with the new values if applicable.
+   * <P><SMALL>
+   * This method did not work with jdk 1.1.x as the setProperty()
+   * method is not available. So it uses now the put() method from 
+   * Hashtable instead.
+   * </SMALL>
+   * @param options the original options
+   * @param args the command line parameters
+   * @return a possible error message if problems occur
+   */
+  private static String parseOptions(Properties options, String args[]) {
+    boolean host = false, port = false;
+    for(int n = 0; n < args.length; n++) {
+      if(args[n].equals("-config"))
+        if(!args[n+1].startsWith("-"))
+	  options.put("Main.config", args[++n]);
+	else
+	  return "missing parameter for -config";
+      else if(args[n].equals("-plugins"))
+        if(!args[n+1].startsWith("-"))
+	  options.put("plugins", args[++n]);
+        else
+	  return "missing parameter for -plugins";
+      else if(args[n].equals("-addplugin"))
+        if(!args[n+1].startsWith("-"))
+	  options.put("plugins", args[++n]+","+options.get("plugins"));
+        else
+	  return "missing parameter for -addplugin";
+      else if(args[n].equals("-term"))
+        if(!args[n+1].startsWith("-"))
+          options.put("Terminal.id", args[++n]);
+        else 
+	  return "missing parameter for -term";
+      else if(!host) {
+	options.put("Socket.host", args[n]); host = true;
+      } else if(host && !port) {
+	options.put("Socket.port", args[n]); port = true;
+      } else if (args[n].equals("-address"))
+          if(!args[n+1].startsWith("-"))
+            addressBookURL = args[n+1]; 
+      else
+        return "unknown parameter '"+args[n]+"'";
+    }
+    return null;
+  }
+
+}

@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+Main-Class: de/mud/jta/Main
+Created-By: badboy & Hammer (c) 2001
+
